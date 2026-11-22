@@ -1,0 +1,20 @@
+output "zone_id" {
+  description = "Cloudflare zone ID for boopernet.dev."
+  value       = cloudflare_zone.main.id
+}
+
+output "zone_nameservers" {
+  description = "Nameservers to configure at the domain registrar when onboarding a new zone."
+  value       = cloudflare_zone.main.name_servers
+}
+
+output "tunnel_id" {
+  description = "ID of the Cloudflare Tunnel running on your local machine."
+  value       = cloudflare_zero_trust_tunnel_cloudflared.local.id
+}
+
+output "tunnel_token" {
+  description = "Sensitive connector token for cloudflared; also stored in Terraform state."
+  value       = data.cloudflare_zero_trust_tunnel_cloudflared_token.local.token
+  sensitive   = true
+}

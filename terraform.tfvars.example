@@ -1,0 +1,9 @@
+account_id = "replace-with-your-cloudflare-account-id"
+access_allowed_emails = ["replace-with-your-github-email"]
+
+# Optional. Each key becomes a subdomain of boopernet.dev.
+# tunnel_routes = {
+#   app = {
+#     service = "http://localhost:3000"
+#   }
+# }

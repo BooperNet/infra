@@ -1,0 +1,27 @@
+services:
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:2026.11.1
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel_token
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    secrets:
+      - tunnel_token
+    networks:
+      - tunnel
+
+networks:
+  tunnel:
+    external: true
+    name: boopernet-tunnel
+
+secrets:
+  tunnel_token:
+    external: true

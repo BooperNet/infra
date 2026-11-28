@@ -147,10 +147,13 @@ Cloudflare.
   backend settings:
 
   ```dotenv
-  AWS_ENDPOINT_URL_S3=https://ACCOUNT_ID.r2.cloudflarestorage.com
-  AWS_ACCESS_KEY_ID=pass://SHARE_ID/ITEM_ID/Access%20key%20ID
-  AWS_SECRET_ACCESS_KEY=pass://SHARE_ID/ITEM_ID/Secret%20access%20key
+  AWS_ENDPOINT_URL_S3=pass://SHARE_ID/ITEM_ID/endpoint
+  AWS_ACCESS_KEY_ID=pass://SHARE_ID/ITEM_ID/Access%20Key%20ID
+  AWS_SECRET_ACCESS_KEY=pass://SHARE_ID/ITEM_ID/Secret%20Access%20Key
   ```
+
+  These point at the `BooperNet R2 Token` item. The bucket is in the EU
+  jurisdiction, so the endpoint is `https://ACCOUNT_ID.eu.r2.cloudflarestorage.com`.
 
   Use an R2 API token scoped to that bucket with Object Read & Write only.
   Still run `umask 077` before Terraform commands, since plan files and any

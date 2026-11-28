@@ -77,6 +77,27 @@ The app currently enables GitHub as its login method. Additional methods, such
 as email one-time PIN, can be added later by configuring another identity
 provider and allowing it in the Access application's `allowed_idps`.
 
+## phone-remote control route
+
+`control.boopernet.dev` serves the iPhone touchpad from the `phone-remote`
+repo. Its Access application (`cloudflare_zero_trust_access_application.control`)
+uses the same GitHub login and email allowlist as hello, with a 12-hour
+session. The service verifies the Access JWT itself, so it needs the
+application's AUD tag (`terraform output -raw control_access_aud`).
+
+Add the route in `terraform.tfvars` in the same apply that creates the Access
+application, so the hostname is never public:
+
+```hcl
+tunnel_routes = {
+  hello   = { service = "http://hello:8000" }
+  control = { service = "http://control:8080" }
+}
+```
+
+Only the browser endpoint is routed. The Mac agent connects to the
+container on `127.0.0.1:8765`, which is never routed through the Tunnel.
+
 ## Modify published services
 
 Each app repo owns its `Containerfile` and Compose service. Connect services

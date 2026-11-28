@@ -10,7 +10,8 @@ BooperNet workspace root. Add a line there when a new service is exposed.
 | `update.sh --check` | Reports available updates and changes nothing: the machine OS, commits behind `origin/main` for each stack, and a newer cloudflared release. |
 | `update.sh` | For each stack checked out on a clean `main`: `git pull --ff-only`, rebuild with `--pull` (fresh base images, e.g. Alpine/Node/Python patch releases), pull image-only stacks, recreate whatever changed, and prune old images. |
 | `update.sh --os` | Same, but upgrades the Podman machine OS first. The VM restarts, so every container restarts. |
-| `install-launchagent.sh` | Installs the `dev.boopernet.stack` LaunchAgent, which runs `up.sh` at login. `--remove` uninstalls it. |
+| `login.sh` | What the LaunchAgent runs at login. It starts the Podman machine and the existing containers of each stack. |
+| `install-launchagent.sh` | Copies `login.sh` to `~/Library/Application Support/BooperNet/` and installs the `dev.boopernet.stack` LaunchAgent. `--remove` uninstalls it. |
 
 ## Autostart
 
@@ -19,8 +20,14 @@ infra/ops/install-launchagent.sh
 ```
 
 The agent runs at login, not at boot, because the Podman machine VM runs in
-your user session. Its log is `~/Library/Logs/BooperNet/stack-up.log`. The
-LaunchAgent points at this checkout, so keep `infra` on `main`.
+your user session. Its log is `~/Library/Logs/BooperNet/stack-up.log`.
+
+macOS privacy protection (TCC) blocks launchd jobs from reading `~/Documents`,
+where this workspace lives. So the agent runs a copy of `login.sh`, and that
+copy starts the containers that already exist. It never reads compose files.
+Rerun `install-launchagent.sh` after changing `stacks.conf` or `login.sh`. If
+containers are missing, for example after `podman machine reset`, the log says
+so. Run `up.sh` from a terminal to fix it.
 
 Services also set `restart: unless-stopped`, so a crashed container comes
 back without waiting for the next login.

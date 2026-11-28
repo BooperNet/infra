@@ -1,6 +1,6 @@
 services:
   cloudflared:
-    image: docker.io/cloudflare/cloudflared:2026.11.1
+    image: docker.io/cloudflare/cloudflared:2026.11.2
     command:
       - tunnel
       - --no-autoupdate
@@ -14,6 +14,7 @@ services:
       - no-new-privileges:true
     secrets:
       - tunnel_token
+    restart: unless-stopped
     networks:
       - tunnel
 

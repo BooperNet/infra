@@ -29,6 +29,10 @@ or passed as a command-line argument.
 
 ## Run the services
 
+For normal operation, use [`../ops`](../ops/README.md): `up.sh` starts every
+stack (and runs at login via a LaunchAgent), and `update.sh` patches them. The
+foreground commands below are for debugging.
+
 From the hello repo, start the app in one terminal:
 
 ```sh

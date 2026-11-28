@@ -97,6 +97,18 @@ tunnel_routes = {
 Only the browser endpoint is routed. The Mac agent connects to the
 container on `127.0.0.1:8765`, which is never routed through the Tunnel.
 
+## Workbench control route
+
+`workbench.boopernet.dev` serves the Workbench control plane from
+`workbench/control/`. It has its own Access application
+(`cloudflare_zero_trust_access_application.workbench`): same GitHub login and
+email allowlist, 12-hour session. The control plane holds the Podman socket,
+so it never shares an application with another service. It verifies the
+Access JWT against `terraform output -raw workbench_access_aud`.
+
+The route (`workbench = { service = "http://workbench-control:8080" }`) is
+added in the same apply as the Access application.
+
 ## Modify published services
 
 Each app repo owns its `Containerfile` and Compose service. Connect services

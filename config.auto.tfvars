@@ -11,4 +11,7 @@ tunnel_routes = {
   hello = {
     service = "http://hello:8000"
   }
+  workbench = {
+    service = "http://workbench-control:8080"
+  }
 }

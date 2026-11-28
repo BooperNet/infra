@@ -17,3 +17,8 @@ output "control_access_aud" {
   description = "Access application AUD tag for control.boopernet.dev; the phone-remote service verifies JWTs against it."
   value       = cloudflare_zero_trust_access_application.control.aud
 }
+
+output "workbench_access_aud" {
+  description = "Access application AUD tag for workbench.boopernet.dev; the workbench control plane verifies JWTs against it."
+  value       = cloudflare_zero_trust_access_application.workbench.aud
+}

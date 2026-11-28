@@ -35,6 +35,16 @@ ensure_machine() {
   log "podman machine ready"
 }
 
+# Inside the VM, podman-restart.service starts containers with a restart
+# policy (always / unless-stopped) at boot. It ships disabled. The VM user
+# lingers, so the user unit runs without a login.
+ensure_restart_service() {
+  podman machine ssh systemctl --user is-enabled --quiet podman-restart.service 2>/dev/null && return 0
+  log "enabling podman-restart.service in the VM"
+  podman machine ssh systemctl --user enable podman-restart.service >/dev/null 2>&1 ||
+    warn "could not enable podman-restart.service; containers won't start with the VM"
+}
+
 ensure_network() {
   podman network exists "$NETWORK" || {
     log "creating network $NETWORK"

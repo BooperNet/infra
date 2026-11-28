@@ -6,11 +6,11 @@ BooperNet workspace root. Add a line there when a new service is exposed.
 
 | Script | What it does |
 | --- | --- |
-| `up.sh` | Starts the Podman machine if it's stopped, creates the `boopernet-tunnel` network if it's missing, and runs `podman compose up -d` for every stack. Containers with unchanged config and images are left alone, so it is safe to rerun. |
+| `up.sh` | Starts the Podman machine if it's stopped, turns on `podman-restart.service` in the VM, creates the `boopernet-tunnel` network if it's missing, and runs `podman compose up -d` for every stack. Containers with unchanged config and images are left alone, so it is safe to rerun. |
 | `update.sh --check` | Reports available updates and changes nothing: the machine OS, commits behind `origin/main` for each stack, and a newer cloudflared release. |
 | `update.sh` | For each stack checked out on a clean `main`: `git pull --ff-only`, rebuild with `--pull` (fresh base images, e.g. Alpine/Node/Python patch releases), pull image-only stacks, recreate whatever changed, and prune old images. |
 | `update.sh --os` | Same, but upgrades the Podman machine OS first. The VM restarts, so every container restarts. |
-| `install-launchagent.sh` | Installs the `dev.boopernet.stack` LaunchAgent, which runs `up.sh` at login. `--remove` uninstalls it. |
+| `install-launchagent.sh` | Installs the `dev.boopernet.stack` LaunchAgent, which starts the Podman machine at login. `--remove` uninstalls it. |
 
 ## Autostart
 
@@ -18,12 +18,21 @@ BooperNet workspace root. Add a line there when a new service is exposed.
 infra/ops/install-launchagent.sh
 ```
 
-The agent runs at login, not at boot, because the Podman machine VM runs in
-your user session. Its log is `~/Library/Logs/BooperNet/stack-up.log`. The
-LaunchAgent points at this checkout, so keep `infra` on `main`.
+Autostart has two parts:
 
-Services also set `restart: unless-stopped`, so a crashed container comes
-back without waiting for the next login.
+1. **The VM.** The LaunchAgent runs `podman machine start` at login. It runs
+   at login, not at boot, because the VM runs in your user session. Its log is
+   `~/Library/Logs/BooperNet/machine-start.log`.
+2. **The containers.** Inside the VM, Podman's own `podman-restart.service`
+   starts every container that has a restart policy. `up.sh` and `update.sh`
+   make sure it's turned on. Services set `restart: unless-stopped`, which
+   also brings back a crashed container. A container you stop by hand
+   (`podman compose down` or `podman stop`) stays stopped.
+
+The agent doesn't run anything from this repo. macOS privacy protection
+blocks launchd jobs from reading `~/Documents`, and this design doesn't depend
+on where the workspace lives. Run `up.sh` once after adding a stack or after
+`podman machine reset`, because only containers that exist get restarted.
 
 The phone-remote Mac agent isn't a container: turn on *Launch at Login* in
 its menu.

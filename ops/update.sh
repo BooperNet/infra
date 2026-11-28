@@ -68,6 +68,7 @@ else
   podman machine os upgrade --restart || die "machine OS upgrade failed"
   ensure_machine
 fi
+ensure_restart_service
 ensure_network
 
 # --- Stacks -----------------------------------------------------------------

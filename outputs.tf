@@ -18,3 +18,8 @@ output "tunnel_token" {
   value       = data.cloudflare_zero_trust_tunnel_cloudflared_token.local.token
   sensitive   = true
 }
+
+output "control_access_aud" {
+  description = "Access application AUD tag for control.boopernet.dev; the phone-remote service verifies JWTs against it."
+  value       = cloudflare_zero_trust_access_application.control.aud
+}

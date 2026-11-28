@@ -78,6 +78,37 @@ resource "cloudflare_zero_trust_access_application" "hello" {
   }]
 }
 
+# phone-remote: iPhone touchpad/keyboard for the Mac. Input control, so it
+# gets its own Access application and a shorter session than hello. The
+# service also verifies this application's AUD tag on every request.
+resource "cloudflare_zero_trust_access_application" "control" {
+  account_id = var.account_id
+  name       = "Booper Remote control"
+  domain     = "control.${var.domain}"
+  type       = "self_hosted"
+
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.github.id,
+  ]
+  auto_redirect_to_identity  = true
+  session_duration           = "12h"
+  http_only_cookie_attribute = true
+  same_site_cookie_attribute = "lax"
+
+  policies = [{
+    name       = "Allow GitHub email addresses"
+    decision   = "allow"
+    precedence = 1
+    include = [
+      for email in var.access_allowed_emails : {
+        email = {
+          email = email
+        }
+      }
+    ]
+  }]
+}
+
 data "cloudflare_zero_trust_tunnel_cloudflared_token" "local" {
   account_id = var.account_id
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.local.id

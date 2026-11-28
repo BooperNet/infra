@@ -13,12 +13,6 @@ output "tunnel_id" {
   value       = cloudflare_zero_trust_tunnel_cloudflared.local.id
 }
 
-output "tunnel_token" {
-  description = "Sensitive connector token for cloudflared; also stored in Terraform state."
-  value       = data.cloudflare_zero_trust_tunnel_cloudflared_token.local.token
-  sensitive   = true
-}
-
 output "control_access_aud" {
   description = "Access application AUD tag for control.boopernet.dev; the phone-remote service verifies JWTs against it."
   value       = cloudflare_zero_trust_access_application.control.aud

@@ -60,10 +60,9 @@ allowlist policy are managed by Terraform. Before the first apply:
 6. Add your GitHub account's email address to `access_allowed_emails` in the
    ignored `terraform.tfvars` (and in the `ACCESS_ALLOWED_EMAILS` CI secret). Add one entry for each permitted user. The email
    must be available to Cloudflare through the GitHub authorization.
-7. Protect Terraform state before applying. The current local state already
-   contains the Tunnel token, and the GitHub OAuth client secret will also be
-   stored in state. Use an encrypted remote backend or ensure the local state
-   and backups are protected and never committed.
+7. Protect Terraform state before applying. The GitHub OAuth client secret
+   is stored in state, which lives in the private R2 bucket (see "Credentials
+   and state").
 8. Run `umask 077` and then `pass-cli run --env-file .env -- terraform plan`.
    Review that it creates the GitHub identity provider and Access application.
    Apply only after confirming the plan.
@@ -159,11 +158,12 @@ Cloudflare.
   Use an R2 API token scoped to that bucket with Object Read & Write only.
   Still run `umask 077` before Terraform commands, since plan files and any
   local state backups are written with your umask.
-- State contains the Tunnel token and will contain the GitHub OAuth client
-  secret after Access is applied. Terraform's `sensitive` marking hides values
-  in output; it does not encrypt state. FileVault protects the Mac's disk at
-  rest, but not access by processes running in your logged-in account. Keep
-  backups encrypted too, and never commit state files.
+- State contains the GitHub OAuth client secret. It no longer contains the
+  Tunnel token: Terraform doesn't read it (that API needs Tunnel Edit, which
+  the read-only CI token lacks). The token lives only in Proton Pass; to get
+  it again, use **Zero Trust → Networks → Tunnels → boopernet-local** in the
+  dashboard. Terraform's `sensitive` marking hides values in output; it does
+  not encrypt state. Never commit state files.
 - The backend locks state with a lock file next to it (`use_lockfile`), so a
   local run and a CI apply can't write at the same time.
 

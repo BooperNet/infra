@@ -31,6 +31,8 @@ variable "github_oauth_client_secret" {
 variable "access_allowed_emails" {
   description = "GitHub account email addresses permitted to access hello.boopernet.dev."
   type        = set(string)
+  # Kept out of git and redacted in plans; CI posts plans publicly.
+  sensitive = true
 
   validation {
     condition     = length(var.access_allowed_emails) > 0

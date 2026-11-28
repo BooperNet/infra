@@ -141,14 +141,24 @@ Cloudflare.
   Terraform.
 - `terraform.tfvars` contains the account ID, allowed email addresses, and
   service routes. It is gitignored; do not put credentials in it.
-- Terraform state stays local on this Mac. FileVault is enabled, and the state,
-  state backup, `.env`, and `terraform.tfvars` files have restrictive
-  permissions. Run `umask 077` before Terraform commands so newly written
-  state files are private as well.
+- Terraform state lives in the private Cloudflare R2 bucket
+  `boopernet-tfstate` at `infra/terraform.tfstate` (see `backend.tf`). Keep
+  public access and custom domains off for that bucket. `.env` supplies the
+  backend settings:
+
+  ```dotenv
+  AWS_ENDPOINT_URL_S3=https://ACCOUNT_ID.r2.cloudflarestorage.com
+  AWS_ACCESS_KEY_ID=pass://SHARE_ID/ITEM_ID/Access%20key%20ID
+  AWS_SECRET_ACCESS_KEY=pass://SHARE_ID/ITEM_ID/Secret%20access%20key
+  ```
+
+  Use an R2 API token scoped to that bucket with Object Read & Write only.
+  Still run `umask 077` before Terraform commands, since plan files and any
+  local state backups are written with your umask.
 - State contains the Tunnel token and will contain the GitHub OAuth client
   secret after Access is applied. Terraform's `sensitive` marking hides values
   in output; it does not encrypt state. FileVault protects the Mac's disk at
   rest, but not access by processes running in your logged-in account. Keep
   backups encrypted too, and never commit state files.
-- Local state is suitable for this single-machine workflow, but it does not
-  provide remote recovery or shared locking with another machine.
+- The backend does not lock state. That's fine while one person runs
+  Terraform from one machine; revisit before running Terraform in CI.

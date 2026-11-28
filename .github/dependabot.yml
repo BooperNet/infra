@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Cloudflare provider; updates .terraform.lock.hcl. Run plan before merging.
+  - package-ecosystem: terraform
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Pinned cloudflared image. After merging, pull and run infra/ops/update.sh.
+  - package-ecosystem: docker-compose
+    directory: /podman
+    schedule:
+      interval: weekly

@@ -58,7 +58,7 @@ allowlist policy are managed by Terraform. Before the first apply:
    ```
 
 6. Add your GitHub account's email address to `access_allowed_emails` in the
-   ignored `terraform.tfvars`. Add one entry for each permitted user. The email
+   ignored `terraform.tfvars` (and in the `ACCESS_ALLOWED_EMAILS` CI secret). Add one entry for each permitted user. The email
    must be available to Cloudflare through the GitHub authorization.
 7. Protect Terraform state before applying. The current local state already
    contains the Tunnel token, and the GitHub OAuth client secret will also be
@@ -85,7 +85,7 @@ uses the same GitHub login and email allowlist as hello, with a 12-hour
 session. The service verifies the Access JWT itself, so it needs the
 application's AUD tag (`terraform output -raw control_access_aud`).
 
-Add the route in `terraform.tfvars` in the same apply that creates the Access
+Add the route in `config.auto.tfvars` in the same apply that creates the Access
 application, so the hostname is never public:
 
 ```hcl
@@ -105,8 +105,8 @@ that Cloudflare should reach to the shared external `boopernet-tunnel` network.
 Use the service's network name and container port as the Terraform origin, not
 `127.0.0.1` (which would refer to the connector container).
 
-Edit `tunnel_routes` in the local, gitignored `terraform.tfvars`. Each map key
-becomes a subdomain of `boopernet.dev`:
+Edit `tunnel_routes` in the committed `config.auto.tfvars`, in a PR. Each map
+key becomes a subdomain of `boopernet.dev`:
 
 ```hcl
 tunnel_routes = {
@@ -119,13 +119,13 @@ tunnel_routes = {
 }
 ```
 
-Adding a key creates a proxied DNS CNAME and matching ingress route. Preview and
-apply changes from this directory:
+Adding a key creates a proxied DNS CNAME and matching ingress route. The PR
+gets a plan comment; merging applies it after approval (see "CI/CD"). To
+preview locally from this directory:
 
 ```sh
 umask 077
 pass-cli run --env-file .env -- terraform plan
-pass-cli run --env-file .env -- terraform apply
 ```
 
 Review the plan before applying. Routes are public unless you separately
@@ -139,8 +139,9 @@ Cloudflare.
 - `.env` contains Proton Pass URIs for the Cloudflare API token and GitHub OAuth
   client secret, not the secrets themselves. `pass-cli run` resolves them for
   Terraform.
-- `terraform.tfvars` contains the account ID, allowed email addresses, and
-  service routes. It is gitignored; do not put credentials in it.
+- `config.auto.tfvars` (committed) holds the account ID and service routes.
+  `terraform.tfvars` (gitignored) holds only `access_allowed_emails`, which is
+  marked `sensitive` so plans redact it. Never put credentials in either.
 - Terraform state lives in the private Cloudflare R2 bucket
   `boopernet-tfstate` at `infra/terraform.tfstate` (see `backend.tf`). Keep
   public access and custom domains off for that bucket. `.env` supplies the
@@ -163,5 +164,36 @@ Cloudflare.
   in output; it does not encrypt state. FileVault protects the Mac's disk at
   rest, but not access by processes running in your logged-in account. Keep
   backups encrypted too, and never commit state files.
-- The backend does not lock state. That's fine while one person runs
-  Terraform from one machine; revisit before running Terraform in CI.
+- The backend locks state with a lock file next to it (`use_lockfile`), so a
+  local run and a CI apply can't write at the same time.
+
+## CI/CD
+
+`.github/workflows/terraform.yml` runs when `.tf`, `.tfvars`, the lock file or
+the workflow changes:
+
+- **check** (every PR and push): `fmt -check`, `validate`. No secrets.
+- **plan** (PRs from this repo, including Dependabot): read-only credentials,
+  `-lock=false`, posts the plan as a PR comment. The repo is public, so the
+  comment and job logs are public; sensitive values show as
+  `(sensitive value)`.
+- **apply** (push to `main`, or `gh workflow run terraform.yml`): runs in the
+  `production` environment, which waits for approval and only accepts `main`.
+  It re-plans, writes the plan to the job summary, and applies it.
+
+Approve a waiting apply under **Actions → the run → Review deployments**.
+
+Secrets use the same names at both levels; the `production` environment's
+values override the repository's for the apply job.
+
+| Secret | Repository + Dependabot (plan) | `production` environment (apply) |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Read-only token | Existing read/write token |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2 key, Object Read only | R2 key, Object Read & Write |
+| `R2_ENDPOINT` | `https://ACCOUNT_ID.eu.r2.cloudflarestorage.com` | (inherited) |
+| `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | GitHub OAuth app | (inherited) |
+| `ACCESS_ALLOWED_EMAILS` | HCL list, e.g. `["you@example.com"]` | (inherited) |
+
+Dependabot PRs only see Dependabot secrets, so set the repository-level ones
+there too. Local `terraform plan|apply` through `pass-cli` still works and
+shares the same state and lock.

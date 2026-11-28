@@ -11,3 +11,9 @@ updates:
     directory: /podman
     schedule:
       interval: weekly
+
+  # Actions in .github/workflows, pinned to commit SHAs.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

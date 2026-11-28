@@ -7,6 +7,10 @@ terraform {
     key    = "infra/terraform.tfstate"
     region = "auto"
 
+    # Lock file next to the state (R2 supports the conditional writes this
+    # needs). CI plans on PRs run with -lock=false and read-only keys.
+    use_lockfile = true
+
     use_path_style              = true
     skip_credentials_validation = true
     skip_metadata_api_check     = true

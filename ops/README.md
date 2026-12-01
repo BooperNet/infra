@@ -1,7 +1,7 @@
 # Ops: autostart and updates
 
 Apps released through [BooperNet/deploy](https://github.com/BooperNet/deploy)
-(`hello`) aren't in `stacks.conf`. `up.sh` and `update.sh` only run
+(`hello`, `phone-remote`) aren't in `stacks.conf`. `up.sh` and `update.sh` only run
 `deploy up` for them, which starts their recorded images and never fetches or
 builds anything. A new version needs an approved release. The deployer must be
 installed at `~/.local/share/boopernet-deploy/bin/deploy`. Without it, the

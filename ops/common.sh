@@ -52,6 +52,15 @@ ensure_network() {
   }
 }
 
+# Apps released through BooperNet/deploy. This starts the recorded images, and
+# never fetches or builds anything. Run the installed copy, not a checkout.
+DEPLOYER="$HOME/.local/share/boopernet-deploy/bin/deploy"
+up_releases() {
+  [ -x "$DEPLOYER" ] || { warn "the deployer isn't installed ($DEPLOYER)"; return 1; }
+  log "up: released apps"
+  "$DEPLOYER" up || { warn "one or more released apps failed to start"; return 1; }
+}
+
 up_all() {
   failed=0
   for s in $(stacks); do

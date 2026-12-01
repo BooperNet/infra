@@ -1,5 +1,12 @@
 # Ops: autostart and updates
 
+Apps released through [BooperNet/deploy](https://github.com/BooperNet/deploy)
+(`hello`) aren't in `stacks.conf`. `up.sh` and `update.sh` only run
+`deploy up` for them, which starts their recorded images and never fetches or
+builds anything. A new version needs an approved release. The deployer must be
+installed at `~/.local/share/boopernet-deploy/bin/deploy`. Without it, the
+scripts still handle the other stacks, but exit with an error.
+
 Scripts for the Podman stacks that run on this Mac. The stacks, in start
 order, are listed in [`stacks.conf`](stacks.conf) as paths relative to the
 BooperNet workspace root. Add a line there when a new service is exposed.

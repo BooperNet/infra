@@ -8,6 +8,8 @@
 #   update.sh --os      Same, but first upgrade the Podman machine OS
 #                       (restarts the VM, so every container restarts).
 #
+# Never updates apps released through BooperNet/deploy, such as hello. It only
+# makes sure that their recorded images are running.
 # Never touches pinned image tags or Terraform. A newer cloudflared release
 # is reported, and the tag bump goes through a PR in infra.
 set -eu
@@ -70,6 +72,12 @@ else
 fi
 ensure_restart_service
 ensure_network
+
+# --- Released apps ------------------------------------------------------------
+# Only started, never updated: a new version needs an approved release.
+if [ "$MODE" = apply ]; then
+  up_releases || failed=1
+fi
 
 # --- Stacks -----------------------------------------------------------------
 for s in $(stacks); do

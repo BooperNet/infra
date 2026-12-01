@@ -1,7 +1,7 @@
 # Ops: autostart and updates
 
 Apps released through [BooperNet/deploy](https://github.com/BooperNet/deploy)
-(`hello`) aren't in `stacks.conf`. `up.sh` and `update.sh` only run
+(`hello`, `phone-remote`) aren't in `stacks.conf`. `up.sh` and `update.sh` only run
 `deploy up` for them, which starts their recorded images and never fetches or
 builds anything. A new version needs an approved release. The deployer must be
 installed at `~/.local/share/boopernet-deploy/bin/deploy`. Without it, the
@@ -61,8 +61,9 @@ What it doesn't do:
   a warning, so a dev branch is never deployed by accident.
 - **npm dependencies.** The container installs from `package-lock.json`, so
   dependency bumps go through a PR in that repo (`npm audit` first).
-- **The Mac agent.** If a pull changes `phone-remote/mac-agent/`, the script
-  prints a reminder to rebuild it with `mac-agent/scripts/bundle.sh`.
+- **The Mac agent.** Releases only cover phone-remote's container. If a release
+  changes `mac-agent/`, rebuild it from the released commit with
+  `mac-agent/scripts/bundle.sh`. Nothing reminds you to do this.
 - **The host.** Upgrade Podman itself with `brew upgrade podman podman-compose`,
   then run `update.sh --os` so the machine OS matches the client.
 - **Terraform and secrets.** Not touched.

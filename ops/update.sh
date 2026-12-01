@@ -108,9 +108,6 @@ for s in $(stacks); do
     new=$(git -C "$dir" rev-parse HEAD)
     if [ "$old" != "$new" ]; then
       log "$s: pulled $(git -C "$dir" rev-list --count "$old..$new") commit(s)"
-      if git -C "$dir" diff --quiet "$old" "$new" -- mac-agent 2>/dev/null; then :; else
-        log "$s: mac-agent changed; rebuild it with mac-agent/scripts/bundle.sh"
-      fi
     fi
   fi
 

@@ -13,6 +13,7 @@
 # Never touches pinned image tags or Terraform. A newer cloudflared release
 # is reported, and the tag bump goes through a PR in infra.
 set -eu
+# shellcheck source=common.sh
 . "$(dirname "$0")/common.sh"
 
 MODE=apply

@@ -5,6 +5,7 @@
 # Use it after adding a stack or resetting the machine. At login the
 # LaunchAgent only starts the VM, and the VM restarts the containers.
 set -eu
+# shellcheck source=common.sh
 . "$(dirname "$0")/common.sh"
 
 ensure_machine

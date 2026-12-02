@@ -1,0 +1,79 @@
+# The `result` job is the check that the ruleset requires. Code from a PR only
+# runs in containers, never on the runner itself.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  # terraform.yml only runs when Terraform files change, so this one also checks
+  # them on every PR. It has no secrets.
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: terraform fmt and validate
+        run: |
+          podman run --rm --read-only --tmpfs /tmp:exec --cap-drop ALL \
+            --security-opt no-new-privileges -v "$PWD:/src:ro" -e TF_IN_AUTOMATION=1 \
+            --entrypoint /bin/sh \
+            docker.io/hashicorp/terraform:1.17.2@sha256:6e9c1e647c31a960dc9b59e13272f9111d90010c10b717f77ffb324767660475 \
+            -euc 'cp -R /src /tmp/w && cd /tmp/w && terraform fmt -check -recursive -diff &&
+              terraform init -backend=false -input=false >/dev/null && terraform validate'
+
+  shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: ShellCheck the ops scripts
+        run: |
+          podman run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges -v "$PWD:/repo:ro" -w /repo \
+            docker.io/koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x --source-path=SCRIPTDIR --severity=warning ops/*.sh
+
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: actionlint (it also runs ShellCheck on the scripts)
+        run: |
+          podman run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges -v "$PWD:/repo:ro" -w /repo \
+            docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -no-color .github/workflows/*.yml
+
+  # GitHub counts a skipped job as passing, so this one always runs, and needs
+  # every other job to succeed.
+  result:
+    if: always()
+    needs: [terraform, shell, workflows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length > 0 and all(.[]; . == "success")' <<<"$RESULTS"

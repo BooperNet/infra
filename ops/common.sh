@@ -1,4 +1,5 @@
 # Shared helpers for up.sh and update.sh. Source, don't execute.
+# shellcheck shell=sh
 
 OPS_DIR=$(cd "$(dirname "$0")" && pwd)
 WORKSPACE=$(cd "$OPS_DIR/../.." && pwd)

@@ -17,6 +17,7 @@ BooperNet workspace root. Add a line there when a new service is exposed.
 | `update.sh --check` | Reports available updates and changes nothing: the machine OS, commits behind `origin/main` for each stack, and a newer cloudflared release. |
 | `update.sh` | For each stack checked out on a clean `main`: `git pull --ff-only`, rebuild with `--pull` (fresh base images, e.g. Alpine/Node/Python patch releases), pull image-only stacks, recreate whatever changed, and prune old images. |
 | `update.sh --os` | Same, but upgrades the Podman machine OS first. The VM restarts, so every container restarts. |
+| `install-deploy-agent.sh` | Installs the `dev.boopernet.deploy` LaunchAgent, which runs `deploy auto` every 5 minutes, so an approved release goes live by itself. `deploy pause` and `deploy resume` stop and start it. `--remove` uninstalls it. Log: `~/Library/Logs/BooperNet/deploy.log`. |
 | `install-launchagent.sh` | Installs the `dev.boopernet.stack` LaunchAgent, which starts the Podman machine at login. `--remove` uninstalls it. |
 
 ## Autostart

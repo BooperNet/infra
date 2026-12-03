@@ -32,7 +32,8 @@ path="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 PATH="$path" command -v podman >/dev/null || { echo "podman not found" >&2; exit 1; }
 
 mkdir -p "$LOG_DIR" "$(dirname "$PLIST")"
-mkdir -p -m 700 "$REQUESTS"
+mkdir -p "$REQUESTS"
+chmod 700 "$REQUESTS"
 cat >"$PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

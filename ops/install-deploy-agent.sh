@@ -3,7 +3,8 @@
 # 5 minutes it runs `deploy auto`, which asks GitHub for the commit on
 # BooperNet/deploy's main and only deploys when that changed, or when a release
 # is waiting for a workbench run to end. Merging a release PR approves it, and
-# it goes live within about 5 minutes.
+# it goes live within about 5 minutes. It also runs when the workbench control
+# plane asks for a release PR (a file in $REQUESTS), so the answer comes quickly.
 #   install-deploy-agent.sh            install and run it now
 #   install-deploy-agent.sh --remove   unload and delete it
 # `deploy pause` and `deploy resume` stop and start it without uninstalling.
@@ -14,6 +15,7 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG_DIR="$HOME/Library/Logs/BooperNet"
 DEPLOY="$HOME/.local/share/boopernet-deploy/bin/deploy"
 INTERVAL=300
+REQUESTS="$HOME/.local/share/boopernet-workbench/ops/requests"
 DOMAIN="gui/$(id -u)"
 
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
@@ -30,6 +32,7 @@ path="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 PATH="$path" command -v podman >/dev/null || { echo "podman not found" >&2; exit 1; }
 
 mkdir -p "$LOG_DIR" "$(dirname "$PLIST")"
+mkdir -p -m 700 "$REQUESTS"
 cat >"$PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -49,6 +52,10 @@ cat >"$PLIST" <<PLIST
   </dict>
   <key>StartInterval</key>
   <integer>$INTERVAL</integer>
+  <key>WatchPaths</key>
+  <array>
+    <string>$REQUESTS</string>
+  </array>
   <key>RunAtLoad</key>
   <true/>
   <key>ProcessType</key>

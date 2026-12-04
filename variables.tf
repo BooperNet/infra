@@ -17,6 +17,18 @@ variable "tunnel_routes" {
   default = {}
 }
 
+variable "preview_service" {
+  description = "Origin for every subdomain without a route (*.domain): the workbench preview router. Null: no wildcard record, route or Access app."
+  type        = string
+  default     = null
+}
+
+variable "access_team_name" {
+  description = "Cloudflare Access team name (<name>.cloudflareaccess.com), for cloudflared's own token check."
+  type        = string
+  default     = "boopernet-auth"
+}
+
 variable "github_oauth_client_id" {
   description = "Client ID of the GitHub OAuth App used by Cloudflare Access."
   type        = string

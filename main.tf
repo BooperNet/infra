@@ -25,6 +25,20 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "local" {
           service  = route.service
         }
       ],
+      # Every other subdomain: workbench previews (pv-<name>). After the named
+      # routes, so they keep their own services. cloudflared also checks the
+      # previews app's Access token before it forwards anything.
+      var.preview_service == null ? [] : [{
+        hostname = "*.${var.domain}"
+        service  = var.preview_service
+        origin_request = {
+          access = {
+            required  = true
+            team_name = var.access_team_name
+            aud_tag   = [cloudflare_zero_trust_access_application.previews[0].aud]
+          }
+        }
+      }],
       [{ service = "http_status:404" }]
     )
   }
@@ -39,6 +53,21 @@ resource "cloudflare_dns_record" "tunnel" {
   content = "${cloudflare_zero_trust_tunnel_cloudflared.local.id}.cfargotunnel.com"
   ttl     = 1
   proxied = true
+}
+
+# Wildcard for previews. Named routes keep their own records, which win.
+resource "cloudflare_dns_record" "preview" {
+  count = var.preview_service == null ? 0 : 1
+
+  zone_id = cloudflare_zone.main.id
+  name    = "*.${var.domain}"
+  type    = "CNAME"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.local.id}.cfargotunnel.com"
+  ttl     = 1
+  proxied = true
+
+  # Never resolvable before Access covers it.
+  depends_on = [cloudflare_zero_trust_access_application.previews]
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "github" {
@@ -117,6 +146,41 @@ resource "cloudflare_zero_trust_access_application" "workbench" {
   account_id = var.account_id
   name       = "Workbench control plane"
   domain     = "workbench.${var.domain}"
+  type       = "self_hosted"
+
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.github.id,
+  ]
+  auto_redirect_to_identity  = true
+  session_duration           = "12h"
+  http_only_cookie_attribute = true
+  same_site_cookie_attribute = "lax"
+
+  policies = [{
+    name       = "Allow GitHub email addresses"
+    decision   = "allow"
+    precedence = 1
+    include = [
+      for email in var.access_allowed_emails : {
+        email = {
+          email = email
+        }
+      }
+    ]
+  }]
+}
+
+# Workbench previews: a workbench's web server at pv-<name>.boopernet.dev,
+# written by an agent. This app covers every subdomain without a more specific
+# app, so a new route is behind Access even before it gets its own; a public
+# site needs its own app with a bypass policy. The workbench's preview sidecar
+# verifies this AUD on every request, and so does cloudflared.
+resource "cloudflare_zero_trust_access_application" "previews" {
+  count = var.preview_service == null ? 0 : 1
+
+  account_id = var.account_id
+  name       = "Workbench previews (and other subdomains)"
+  domain     = "*.${var.domain}"
   type       = "self_hosted"
 
   allowed_idps = [

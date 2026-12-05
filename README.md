@@ -109,6 +109,27 @@ Access JWT against `terraform output -raw workbench_access_aud`.
 The route (`workbench = { service = "http://workbench-control:8080" }`) is
 added in the same apply as the Access application.
 
+## Workbench previews (`*.boopernet.dev`)
+
+`pv-<name>.boopernet.dev` shows a workbench's web server (see the workbench
+repo's README, "Previews"). Every subdomain without its own route goes to
+`preview_service` (the preview router), after the named routes:
+
+- a wildcard CNAME, created after the Access application;
+- a wildcard Access application
+  (`cloudflare_zero_trust_access_application.previews`): same GitHub login and
+  email allowlist, 12-hour session. Named routes keep their own, more specific
+  applications. Any other subdomain is behind this one, so a new route is
+  never public by accident. **A public site needs its own Access application
+  with a bypass policy.** The apex (`boopernet.dev`) isn't covered;
+- `origin_request.access` on the wildcard route, so cloudflared checks the
+  Access token too.
+
+Each preview sidecar verifies the JWT against
+`terraform output -raw preview_access_aud`, stored as the Podman secret
+`wb_preview_access_aud` (`bin/wb secret preview-access-aud` in workbench).
+Set `preview_service = null` to remove all three.
+
 ## Modify published services
 
 Each app repo owns its `Containerfile` and Compose service. Connect services

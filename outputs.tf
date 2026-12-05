@@ -22,3 +22,8 @@ output "workbench_access_aud" {
   description = "Access application AUD tag for workbench.boopernet.dev; the workbench control plane verifies JWTs against it."
   value       = cloudflare_zero_trust_access_application.workbench.aud
 }
+
+output "preview_access_aud" {
+  description = "Access application AUD tag for *.boopernet.dev; workbench preview sidecars verify JWTs against it (Podman secret wb_preview_access_aud)."
+  value       = var.preview_service == null ? null : cloudflare_zero_trust_access_application.previews[0].aud
+}

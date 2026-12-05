@@ -15,3 +15,7 @@ tunnel_routes = {
     service = "http://workbench-control:8080"
   }
 }
+
+# Every other subdomain (*.boopernet.dev): workbench previews, pv-<name>.
+# Behind its own wildcard Access app; see main.tf.
+preview_service = "http://preview-router:8080"

@@ -8,6 +8,9 @@ tunnel_routes = {
   control = {
     service = "http://control:8080"
   }
+  flowstate = {
+    service = "http://flowstate:8080"
+  }
   hello = {
     service = "http://hello:8000"
   }

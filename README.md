@@ -109,6 +109,20 @@ Access JWT against `terraform output -raw workbench_access_aud`.
 The route (`workbench = { service = "http://workbench-control:8080" }`) is
 added in the same apply as the Access application.
 
+## FlowState route
+
+`flowstate.boopernet.dev` serves the FlowState TM threat modeling editor from
+the `flowstate-tm` repo, released through `BooperNet/deploy`. Its Access
+application (`cloudflare_zero_trust_access_application.flowstate`) uses the
+same GitHub login and email allowlist, with a 12-hour session. It stores
+threat models and users' encrypted GitHub tokens, so it doesn't share an
+application. The service verifies the Access JWT against
+`terraform output -raw flowstate_access_aud` (Podman secret
+`flowstate_access_aud`).
+
+The route (`flowstate = { service = "http://flowstate:8080" }`) is added in the
+same apply as the Access application.
+
 ## Workbench previews (`*.boopernet.dev`)
 
 `pv-<name>.boopernet.dev` shows a workbench's web server (see the workbench

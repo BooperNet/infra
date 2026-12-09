@@ -138,6 +138,37 @@ resource "cloudflare_zero_trust_access_application" "control" {
   }]
 }
 
+# FlowState TM: threat modeling editor. It stores threat models and users'
+# encrypted GitHub tokens, so it gets its own Access application. The service
+# verifies this AUD on every request.
+resource "cloudflare_zero_trust_access_application" "flowstate" {
+  account_id = var.account_id
+  name       = "FlowState TM"
+  domain     = "flowstate.${var.domain}"
+  type       = "self_hosted"
+
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.github.id,
+  ]
+  auto_redirect_to_identity  = true
+  session_duration           = "12h"
+  http_only_cookie_attribute = true
+  same_site_cookie_attribute = "lax"
+
+  policies = [{
+    name       = "Allow GitHub email addresses"
+    decision   = "allow"
+    precedence = 1
+    include = [
+      for email in var.access_allowed_emails : {
+        email = {
+          email = email
+        }
+      }
+    ]
+  }]
+}
+
 # Workbench control plane: creates and destroys agent workbenches and approves
 # PRs as the user. It holds the Podman socket, so it gets its own Access
 # application and a short session. The service verifies this AUD on every

@@ -32,3 +32,8 @@ output "preview_access_aud" {
   description = "Access application AUD tag for *.boopernet.dev; workbench preview sidecars verify JWTs against it (Podman secret wb_preview_access_aud)."
   value       = var.preview_service == null ? null : cloudflare_zero_trust_access_application.previews[0].aud
 }
+
+output "tabletop_access_aud" {
+  description = "Access application AUD tag for lab-tabletop.boopernet.dev; the lab preview sidecar verifies JWTs against it (Podman secret wb_lab_shared_aud)."
+  value       = var.preview_service == null ? null : cloudflare_zero_trust_access_application.tabletop[0].aud
+}

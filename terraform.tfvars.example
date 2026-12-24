@@ -1,3 +1,5 @@
 # Copy to terraform.tfvars (gitignored). Only the Access allowlist lives here;
 # account_id and tunnel_routes are committed in config.auto.tfvars.
 access_allowed_emails = ["replace-with-your-github-email"]
+# Friends who may open the tabletop game only (also the ACCESS_FRIEND_EMAILS CI secret).
+access_friend_emails = []

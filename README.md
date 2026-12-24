@@ -144,6 +144,27 @@ Each preview sidecar verifies the JWT against
 `wb_preview_access_aud` (`bin/wb secret preview-access-aud` in workbench).
 Set `preview_service = null` to remove all three.
 
+## Friends (`lab-tabletop.boopernet.dev`)
+
+The tabletop game has its own Access application
+(`cloudflare_zero_trust_access_application.tabletop`) with two login methods:
+GitHub, and a one-time PIN mailed to the address. It allows
+`access_allowed_emails` plus `access_friend_emails`. Friends get nothing else:
+every other application allows only `access_allowed_emails`.
+
+To add or remove a friend, edit `access_friend_emails` in `terraform.tfvars`
+and the `ACCESS_FRIEND_EMAILS` CI secret (same HCL list), then apply. Removing
+an email doesn't end a signed-in session; revoke it in the Zero Trust
+dashboard.
+
+The lab preview sidecar verifies this application's token
+(`terraform output -raw tabletop_access_aud`):
+
+```bash
+bin/wb secret lab-shared-aud      # in workbench; paste the AUD
+bin/wb lab-preview on --shared tabletop
+```
+
 ## Modify published services
 
 Each app repo owns its `Containerfile` and Compose service. Connect services

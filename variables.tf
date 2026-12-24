@@ -51,3 +51,11 @@ variable "access_allowed_emails" {
     error_message = "At least one Access allowlist email is required."
   }
 }
+
+variable "access_friend_emails" {
+  description = "Email addresses of friends permitted to access lab-tabletop.boopernet.dev, and nothing else."
+  type        = set(string)
+  default     = []
+  # Kept out of git and redacted in plans; CI posts plans publicly.
+  sensitive = true
+}

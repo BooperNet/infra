@@ -25,6 +25,20 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "local" {
           service  = route.service
         }
       ],
+      # The tabletop game, shared with friends: its own Access app, so
+      # cloudflared checks that app's token. Before the wildcard, which would
+      # otherwise catch it.
+      var.preview_service == null ? [] : [{
+        hostname = "lab-tabletop.${var.domain}"
+        service  = var.preview_service
+        origin_request = {
+          access = {
+            required  = true
+            team_name = var.access_team_name
+            aud_tag   = [cloudflare_zero_trust_access_application.tabletop[0].aud]
+          }
+        }
+      }],
       # Every other subdomain: workbench previews (pv-<name>). After the named
       # routes, so they keep their own services. cloudflared also checks the
       # previews app's Access token before it forwards anything.
@@ -79,6 +93,15 @@ resource "cloudflare_zero_trust_access_identity_provider" "github" {
     client_id     = var.github_oauth_client_id
     client_secret = var.github_oauth_client_secret
   }
+}
+
+# Emails a code to the address, so people without a GitHub account can sign
+# in. Only applications that list it in allowed_idps offer it.
+resource "cloudflare_zero_trust_access_identity_provider" "otp" {
+  account_id = var.account_id
+  name       = "One-time PIN"
+  type       = "onetimepin"
+  config     = {}
 }
 
 resource "cloudflare_zero_trust_access_application" "hello" {
@@ -228,6 +251,41 @@ resource "cloudflare_zero_trust_access_application" "previews" {
     precedence = 1
     include = [
       for email in var.access_allowed_emails : {
+        email = {
+          email = email
+        }
+      }
+    ]
+  }]
+}
+
+# The tabletop game (a lab service, lab-tabletop.boopernet.dev): the one
+# application friends are allowed into. Never add access_friend_emails to
+# another application's policy. The lab's preview sidecar verifies this AUD.
+resource "cloudflare_zero_trust_access_application" "tabletop" {
+  count = var.preview_service == null ? 0 : 1
+
+  account_id = var.account_id
+  name       = "Tabletop"
+  domain     = "lab-tabletop.${var.domain}"
+  type       = "self_hosted"
+
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.github.id,
+    cloudflare_zero_trust_access_identity_provider.otp.id,
+  ]
+  # A login page with both choices; skipping it works with one method only.
+  auto_redirect_to_identity  = false
+  session_duration           = "24h"
+  http_only_cookie_attribute = true
+  same_site_cookie_attribute = "lax"
+
+  policies = [{
+    name       = "Allow owner and friends"
+    decision   = "allow"
+    precedence = 1
+    include = [
+      for email in setunion(var.access_allowed_emails, var.access_friend_emails) : {
         email = {
           email = email
         }
